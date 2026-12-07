@@ -1,0 +1,1247 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Shared Money Tracker</title>
+
+<style>
+:root {
+  --bg:#0b1220;
+  --p:#131e30;
+  --p2:#19263b;
+  --t:#eef4ff;
+  --m:#9aabc3;
+  --l:#293950;
+  --g:#42d6a0;
+  --r:#ff7c86;
+  --b:#8db8ff;
+  --y:#f3c66b;
+}
+* { box-sizing:border-box }
+body {
+  margin:0;
+  background:linear-gradient(145deg,#0b1220,#101b2d);
+  color:var(--t);
+  font:15px system-ui,sans-serif;
+  min-height:100vh;
+}
+.wrap { max-width:1000px;margin:auto;padding:22px 16px 48px }
+.top,.toolbar { display:flex;justify-content:space-between;align-items:center;gap:12px }
+.top { margin-bottom:22px }
+.brand { font-size:21px;font-weight:750 }
+.muted,.sub { color:var(--m);font-size:13px }
+.card,.friend { background:var(--p);border:1px solid var(--l);border-radius:16px;padding:16px }
+.grid { display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 }
+.metric-label { font-size:12px;color:var(--m) }
+.metric { font-size:clamp(21px,5vw,28px);font-weight:750;margin-top:7px;overflow-wrap:anywhere }
+.green { color:var(--g) }
+.red { color:var(--r) }
+.gold { color:var(--y) }
+button,.btn {
+  border:1px solid var(--l);
+  background:var(--p2);
+  color:var(--t);
+  border-radius:10px;
+  padding:10px 13px;
+  font:inherit;
+  cursor:pointer;
+}
+button:disabled { opacity:.5;cursor:not-allowed }
+button.primary { background:#2867d9;border-color:#2867d9 }
+.danger { color:var(--r) }
+.friends { display:grid;grid-template-columns:repeat(2,1fr);gap:12px }
+.friend { width:100%;text-align:left }
+.friend strong { display:block;font-size:16px }
+.bal { font-size:21px;font-weight:750;margin:9px 0 3px }
+.field { display:flex;flex-direction:column;gap:6px;margin:10px 0 }
+.field label { font-size:12px;color:var(--m) }
+input,select,textarea {
+  padding:12px;
+  background:#0c1626;
+  border:1px solid var(--l);
+  border-radius:10px;
+  color:var(--t);
+  font:inherit;
+  width:100%;
+}
+.two { display:grid;grid-template-columns:1fr 1fr;gap:12px }
+.section-title { font-size:16px;margin:0 0 12px }
+.tx { display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--l) }
+.tx:last-child { border:0 }
+.tx-meta { font-size:12px;color:var(--m);margin-top:4px }
+.tx-amount { text-align:right;font-weight:700;white-space:nowrap }
+.empty { color:var(--m);text-align:center;padding:25px }
+.notice {
+  border:1px solid #6b5930;
+  background:#2a2416;
+  color:#f5d99a;
+  padding:12px;
+  border-radius:12px;
+  font-size:12px;
+  line-height:1.5;
+  margin:16px 0;
+}
+.hint { font-size:12px;color:var(--m);line-height:1.5 }
+.hidden { display:none!important }
+.back { margin:0 0 15px }
+.footer { text-align:center;color:var(--m);font-size:11px;margin-top:22px }
+.status { padding:10px 12px;border:1px solid var(--l);border-radius:10px;margin:12px 0;font-size:13px }
+.status.error { color:var(--r);border-color:#713b47 }
+.status.ok { color:var(--g);border-color:#285d4e }
+.tabs { display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 }
+.tabs button.active { border-color:var(--b);color:var(--b) }
+.pill { display:inline-block;border:1px solid var(--l);border-radius:99px;padding:3px 8px;color:var(--m);font-size:11px }
+.actions { display:flex;gap:8px;flex-wrap:wrap }
+.tablewrap { overflow-x:auto }
+table { width:100%;border-collapse:collapse;font-size:13px }
+td,th { text-align:left;padding:10px;border-bottom:1px solid var(--l) }
+th { color:var(--m);font-weight:600 }
+#modal {
+  position:fixed;inset:0;background:#000a;
+  display:grid;place-items:center;padding:16px;z-index:5
+}
+#modal .card {
+  width:min(100%,460px);box-shadow:0 20px 70px #0009;
+  max-height:90vh;overflow:auto
+}
+.auth { max-width:430px;margin:8vh auto }
+.small { font-size:11px;color:var(--m) }
+
+@media(max-width:620px) {
+  .grid { grid-template-columns:1fr 1fr }
+  .grid .card:first-child { grid-column:1/-1 }
+  .friends,.two { grid-template-columns:1fr }
+  .wrap { padding-top:16px }
+  .toolbar { align-items:flex-start }
+  .top { align-items:flex-start }
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+</head>
+
+<body>
+<main class="wrap">
+
+<header class="top">
+  <div>
+    <div class="brand">💸 Shared Money Tracker</div>
+    <div class="sub">Private ledgers · INR · Daily simple interest</div>
+  </div>
+  <div class="actions">
+    <button id="install" hidden>Install app</button>
+    <button id="logout" class="hidden">Sign out</button>
+  </div>
+</header>
+
+<div id="notice" class="hidden"></div>
+
+<section id="login" class="card auth">
+  <h2 class="section-title">Sign in</h2>
+  <p class="muted">Use the account created for you by the administrator.</p>
+  <form id="loginForm">
+    <div class="field">
+      <label>Email</label>
+      <input id="loginEmail" type="email" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="primary" style="width:100%">Sign in</button>
+  </form>
+  <p class="small">Access is invitation-only. Contact the administrator if you need an account.</p>
+</section>
+
+<section id="app" class="hidden">
+
+  <!-- ADMIN DASHBOARD -->
+  <div id="adminView" class="hidden">
+
+    <div class="grid">
+      <div class="card">
+        <div class="metric-label">Total amount to return</div>
+        <div class="metric" id="allOwed">₹0.00</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Total principal</div>
+        <div class="metric green" id="allPrincipal">₹0.00</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Interest accrued</div>
+        <div class="metric gold" id="allInterest">₹0.00</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div>
+        <h2 class="section-title">Friends</h2>
+        <div class="muted">Manage individual ledgers and account access</div>
+      </div>
+      <button class="primary" id="addFriend">＋ Add / link friend</button>
+    </div>
+
+    <div id="friends" class="friends"></div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="toolbar">
+        <h3 class="section-title">Withdrawal requests</h3>
+        <span class="pill" id="requestCount">0 pending</span>
+      </div>
+      <div id="requests"></div>
+    </div>
+
+    <div class="notice">
+      <b>Security:</b> Friend accounts can view only their own ledger and submit withdrawal requests. Admin actions are protected by database RLS and controlled SQL functions.
+    </div>
+  </div>
+
+  <!-- FRIEND DASHBOARD -->
+  <div id="friendView" class="hidden">
+
+    <div class="toolbar">
+      <div>
+        <h2 class="section-title" id="myName">My ledger</h2>
+        <div class="muted">Your personal account</div>
+      </div>
+      <span class="pill">Friend account</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="metric-label">Total amount to return</div>
+        <div class="metric" id="myOwed">₹0.00</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Outstanding principal</div>
+        <div class="metric green" id="myPrincipal">₹0.00</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Interest accrued</div>
+        <div class="metric gold" id="myInterest">₹0.00</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">Request a withdrawal</h3>
+      <form id="requestForm">
+        <div class="two">
+          <div class="field">
+            <label>Requested amount (₹)</label>
+            <input id="requestAmount" type="number" min="0.01" step="0.01" required>
+          </div>
+          <div class="field">
+            <label>Message (optional)</label>
+            <input id="requestMessage" maxlength="300" placeholder="Reason or preferred date">
+          </div>
+        </div>
+        <button class="primary">Submit request</button>
+      </form>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3 class="section-title">My transaction history</h3>
+      <div id="myHistory"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3 class="section-title">My withdrawal requests</h3>
+      <div id="myRequests"></div>
+    </div>
+  </div>
+
+  <!-- INDIVIDUAL FRIEND LEDGER -->
+  <section id="detail" class="hidden">
+
+    <button class="back" id="back">← All friends</button>
+
+    <div class="toolbar">
+      <div>
+        <h2 class="section-title" id="friendNameTitle"></h2>
+        <div class="muted">Personal ledger</div>
+      </div>
+      <button id="editFriend">Edit friend</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="metric-label">Total amount to return</div>
+        <div class="metric" id="owed"></div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Outstanding principal</div>
+        <div class="metric green" id="principal"></div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Interest accrued</div>
+        <div class="metric gold" id="interest"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <div class="two">
+        <div>
+          <div class="metric-label">Default annual interest rate</div>
+          <div class="metric" id="rate"></div>
+        </div>
+        <div>
+          <div class="metric-label">Method</div>
+          <div style="font-weight:650;margin-top:8px">Daily simple interest</div>
+        </div>
+      </div>
+      <p class="hint">Each deposit locks the annual rate in effect when it is recorded. Interest does not compound.</p>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h3 class="section-title">Record transaction</h3>
+
+      <form id="depositForm">
+        <div class="two">
+          <div class="field">
+            <label>Deposit amount (₹)</label>
+            <input id="depositAmount" type="number" min="0.01" step="0.01" required>
+          </div>
+          <div class="field">
+            <label>Deposit date</label>
+            <input id="depositDate" type="date" required>
+          </div>
+        </div>
+        <div class="field">
+          <label>Note (optional)</label>
+          <input id="depositNote" maxlength="200" placeholder="Cash / bank transfer reference">
+        </div>
+        <button class="primary">＋ Record deposit</button>
+      </form>
+
+      <hr style="border:0;border-top:1px solid var(--l);margin:18px 0">
+
+      <form id="repaymentForm">
+        <h3 class="section-title">Record repayment</h3>
+        <div class="two">
+          <div class="field">
+            <label>Principal paid (₹)</label>
+            <input id="principalPaid" type="number" min="0" step="0.01" value="0">
+          </div>
+          <div class="field">
+            <label>Interest paid (₹)</label>
+            <input id="interestPaid" type="number" min="0" step="0.01" value="0">
+          </div>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label>Payment date</label>
+            <input id="paymentDate" type="date" required>
+          </div>
+          <div class="field">
+            <label>Note (optional)</label>
+            <input id="paymentNote" maxlength="200">
+          </div>
+        </div>
+        <button class="primary">＋ Save repayment (FIFO)</button>
+        <p class="hint">Principal repayment is allocated to the oldest deposits first by the database.</p>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <h3 class="section-title">Transaction history</h3>
+        <span class="muted" id="count"></span>
+      </div>
+      <div id="history"></div>
+    </div>
+
+    <div class="toolbar" style="margin-top:14px">
+      <button id="csv">Export friend CSV</button>
+    </div>
+  </section>
+</section>
+
+<div class="footer">
+  Personal record-keeping · Not a bank or payment service · Keep regular backups
+</div>
+</main>
+
+<!-- ADD FRIEND MODAL -->
+<div id="modal" class="hidden">
+  <div class="card">
+    <div class="toolbar">
+      <h3 class="section-title" id="modalTitle">Add / link friend</h3>
+      <button id="close">✕</button>
+    </div>
+
+    <form id="friendForm">
+      <div class="field">
+        <label>Existing unlinked Auth profile</label>
+        <select id="profileSelect" required>
+          <option value="">Loading profiles…</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Friend's display name</label>
+        <input id="friendName" maxlength="80" required>
+      </div>
+      <div class="field">
+        <label>Default annual interest rate (%)</label>
+        <input id="friendRate" type="number" min="0" max="100" step="0.0001" value="5" required>
+      </div>
+      <p class="hint">
+        Create the Auth user first in Supabase → Authentication → Users. Then link that account here. Existing deposits keep their original rate.
+      </p>
+      <button class="primary" style="width:100%">Save friend</button>
+    </form>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+
+const money = n =>
+  new Intl.NumberFormat('en-IN',{
+    style:'currency',
+    currency:'INR'
+  }).format(Number(n)||0);
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+const esc = s =>
+  String(s??'').replace(/[&<>"']/g,c=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  }[c]));
+
+const days = (a,b) => {
+  const [y,m,d] = String(a).slice(0,10).split('-').map(Number);
+  const [Y,M,D] = String(b).slice(0,10).split('-').map(Number);
+  return Math.max(
+    0,
+    Math.floor((Date.UTC(Y,M-1,D)-Date.UTC(y,m-1,d))/86400000)
+  );
+};
+
+const cfg = window.APP_CONFIG || {};
+
+if (
+  !window.supabase ||
+  !cfg.SUPABASE_URL ||
+  !cfg.SUPABASE_PUBLISHABLE_KEY
+) {
+  showNotice('Supabase configuration is missing. Check config.js.','error');
+  return;
+}
+
+const sb = window.supabase.createClient(
+  cfg.SUPABASE_URL,
+  cfg.SUPABASE_PUBLISHABLE_KEY
+);
+
+let user = null;
+let profile = null;
+let role = null;
+let activeFriend = null;
+let friendCache = [];
+let currentData = null;
+let installPrompt = null;
+
+function showNotice(msg,type='ok') {
+  const n = $('notice');
+  n.textContent = msg;
+  n.className = 'status '+type;
+  n.classList.remove('hidden');
+}
+
+function clearNotice() {
+  $('notice').classList.add('hidden');
+}
+
+function fail(e) {
+  console.error(e);
+  showNotice(e?.message || String(e) || 'Something went wrong.','error');
+}
+
+function dateInput(id) {
+  $(id).value = today();
+}
+
+['depositDate','paymentDate'].forEach(dateInput);
+
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  clearNotice();
+
+  const {error} = await sb.auth.signInWithPassword({
+    email:$('loginEmail').value.trim(),
+    password:$('loginPassword').value
+  });
+
+  if(error) return fail(error);
+
+  try {
+    await boot();
+  } catch(err) {
+    fail(err);
+  }
+});
+
+$('logout').onclick = async()=>{
+  await sb.auth.signOut();
+  user = null;
+  profile = null;
+  role = null;
+  showLogin();
+};
+
+function showLogin() {
+  $('login').classList.remove('hidden');
+  $('app').classList.add('hidden');
+  $('logout').classList.add('hidden');
+  $('adminView').classList.add('hidden');
+  $('friendView').classList.add('hidden');
+  $('detail').classList.add('hidden');
+}
+
+async function boot() {
+  clearNotice();
+
+  const {
+    data:{session},
+    error:sessionError
+  } = await sb.auth.getSession();
+
+  if(sessionError) throw sessionError;
+
+  if(!session?.user) {
+    user = null;
+    profile = null;
+    role = null;
+    showLogin();
+    return;
+  }
+
+  const {
+    data:{user:u},
+    error
+  } = await sb.auth.getUser();
+
+  if(error) throw error;
+
+  if(!u) {
+    user = null;
+    profile = null;
+    role = null;
+    showLogin();
+    return;
+  }
+
+  user = u;
+
+  const p = await sb
+    .from('profiles')
+    .select('id,email,role')
+    .eq('id',u.id)
+    .single();
+
+  if(p.error) throw p.error;
+
+  profile = p.data;
+  role = profile.role;
+
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('logout').classList.remove('hidden');
+
+  if(role === 'admin') {
+    $('adminView').classList.remove('hidden');
+    $('friendView').classList.add('hidden');
+    $('detail').classList.add('hidden');
+    await loadAdmin();
+  } else {
+    $('friendView').classList.remove('hidden');
+    $('adminView').classList.add('hidden');
+    $('detail').classList.add('hidden');
+    await loadFriendHome();
+  }
+}
+
+async function getFriendData(friendId) {
+  const [d,r,a] = await Promise.all([
+    sb.from('deposits')
+      .select('*')
+      .eq('friend_id',friendId)
+      .order('deposit_date'),
+
+    sb.from('repayments')
+      .select('*')
+      .eq('friend_id',friendId)
+      .order('payment_date'),
+
+    sb.from('repayment_allocations')
+      .select('*,repayments!inner(payment_date)')
+      .order('created_at')
+  ]);
+
+  if(d.error) throw d.error;
+  if(r.error) throw r.error;
+  if(a.error) throw a.error;
+
+  const allocations = a.data.filter(x =>
+    r.data.some(z=>z.id===x.repayment_id)
+  );
+
+  return {
+    deposits:d.data,
+    repayments:r.data,
+    allocations
+  };
+}
+
+/*
+ * CORRECTED INTEREST CALCULATION
+ *
+ * Interest is calculated on the full outstanding principal
+ * until each repayment date.
+ *
+ * After a repayment, only the remaining principal earns
+ * future interest.
+ *
+ * Interest does not compound.
+ */
+function calculate(data,asOf=today()) {
+  let principal = 0;
+  let interestGross = 0;
+
+  const repaymentsById = new Map(
+    data.repayments.map(r=>[r.id,r])
+  );
+
+  for(const dep of data.deposits) {
+    const rate = Number(dep.annual_rate_percent)/100;
+
+    const allocs = data.allocations
+      .filter(a=>a.deposit_id===dep.id)
+      .map(a=>({
+        ...a,
+        payment_date:
+          repaymentsById.get(a.repayment_id)?.payment_date
+      }))
+      .filter(a=>a.payment_date)
+      .sort((a,b)=>
+        a.payment_date.localeCompare(b.payment_date)
+      );
+
+    let outstanding = Number(dep.amount);
+    let cursor = dep.deposit_date;
+
+    for(const a of allocs) {
+      const paid = Math.min(
+        outstanding,
+        Number(a.principal_amount)
+      );
+
+      if(paid<=0) continue;
+
+      const end = a.payment_date < dep.deposit_date
+        ? dep.deposit_date
+        : a.payment_date;
+
+      // Accrue interest on the entire outstanding
+      // principal until the repayment date.
+      interestGross +=
+        outstanding * rate * days(cursor,end) / 365;
+
+      // Reduce principal only after calculating
+      // the interest earned up to this date.
+      outstanding -= paid;
+      cursor = end;
+    }
+
+    // Remaining principal continues earning interest.
+    if(outstanding>0) {
+      interestGross +=
+        outstanding * rate * days(cursor,asOf) / 365;
+
+      principal += outstanding;
+    }
+  }
+
+  const interestPaid = data.repayments.reduce(
+    (s,r)=>s+Number(r.interest_paid||0),
+    0
+  );
+
+  const interest = Math.max(
+    0,
+    interestGross-interestPaid
+  );
+
+  return {
+    principal,
+    interest,
+    owed:principal+interest,
+    interestGross,
+    interestPaid
+  };
+}
+
+async function loadAdmin() {
+  const {data,error} = await sb
+    .from('friends')
+    .select('*')
+    .order('created_at',{ascending:false});
+
+  if(error) throw error;
+
+  friendCache = data;
+
+  let totals = {p:0,i:0,o:0};
+
+  for(const f of data) {
+    const ledger = await getFriendData(f.id);
+    const c = calculate(ledger);
+
+    totals.p += c.principal;
+    totals.i += c.interest;
+    totals.o += c.owed;
+  }
+
+  $('allOwed').textContent = money(totals.o);
+  $('allPrincipal').textContent = money(totals.p);
+  $('allInterest').textContent = money(totals.i);
+
+  $('friends').innerHTML = data.length
+    ? data.map(f=>`
+      <button class="friend" data-friend="${f.id}">
+        <strong>${esc(f.name)}</strong>
+        <span class="muted">
+          ${Number(f.default_annual_rate_percent)}% default rate · ${esc(f.email)}
+        </span>
+        <div class="bal">${money(0)}</div>
+        <span class="muted">Open ledger to view balance</span>
+      </button>
+    `).join('')
+    : '<div class="card empty" style="grid-column:1/-1">No friends linked yet. Add your first friend.</div>';
+
+  for(const f of data) {
+    const el = document.querySelector(`[data-friend="${f.id}"]`);
+    if(!el) continue;
+
+    const c = calculate(await getFriendData(f.id));
+
+    el.querySelector('.bal').textContent = money(c.owed);
+
+    el.lastElementChild.textContent =
+      `Principal ${money(c.principal)} · Interest ${money(c.interest)}`;
+
+    el.onclick = ()=>openFriend(f.id);
+  }
+
+  await loadRequests();
+}
+
+async function loadRequests() {
+  const {data,error} = await sb
+    .from('withdrawal_requests')
+    .select('*,friends(name,email)')
+    .order('created_at',{ascending:false});
+
+  if(error) throw error;
+
+  const pending = data.filter(x=>x.status==='pending').length;
+
+  $('requestCount').textContent = `${pending} pending`;
+
+  $('requests').innerHTML = data.length
+    ? data.map(r=>`
+      <div class="tx">
+        <div>
+          <b>${esc(r.friends?.name||'Friend')} · ${money(r.requested_amount)}</b>
+          <div class="tx-meta">
+            ${esc(r.created_at?.slice(0,10))} · ${esc(r.status)}
+            ${r.message?' · '+esc(r.message):''}
+          </div>
+          ${r.admin_note?`<div class="tx-meta">Admin: ${esc(r.admin_note)}</div>`:''}
+        </div>
+        <div class="actions">
+          ${r.status==='pending'?`
+            <button data-review="${r.id}" data-state="approved">Approve</button>
+            <button class="danger" data-review="${r.id}" data-state="rejected">Reject</button>
+          `:''}
+          ${r.status==='approved'?`
+            <button data-review="${r.id}" data-state="completed">Mark completed</button>
+          `:''}
+        </div>
+      </div>
+    `).join('')
+    : '<div class="empty">No withdrawal requests.</div>';
+
+  document.querySelectorAll('[data-review]').forEach(b=>{
+    b.onclick = async()=>{
+      const note = prompt('Optional admin note:') || null;
+
+      const {error} = await sb.rpc('admin_review_withdrawal',{
+        p_request_id:b.dataset.review,
+        p_new_status:b.dataset.state,
+        p_admin_note:note
+      });
+
+      if(error) return fail(error);
+
+      showNotice(`Request marked ${b.dataset.state}.`);
+      await loadRequests();
+    };
+  });
+}
+
+async function loadFriendHome() {
+  const {data,error} = await sb
+    .from('friends')
+    .select('*')
+    .eq('auth_user_id',user.id)
+    .single();
+
+  if(error) throw error;
+
+  activeFriend = data;
+
+  const ledger = await getFriendData(data.id);
+  const c = calculate(ledger);
+
+  $('myName').textContent = data.name;
+  $('myOwed').textContent = money(c.owed);
+  $('myPrincipal').textContent = money(c.principal);
+  $('myInterest').textContent = money(c.interest);
+
+  const myItems = [
+    ...ledger.deposits.map(d=>({
+      date:d.deposit_date,
+      type:'Deposit',
+      amount:Number(d.amount),
+      note:d.note||'',
+      created:d.created_at
+    })),
+    ...ledger.repayments.map(r=>({
+      date:r.payment_date,
+      type:'Repayment',
+      amount:Number(r.principal_paid)+Number(r.interest_paid),
+      note:`Principal ${money(r.principal_paid)} · Interest ${money(r.interest_paid)}${r.note?' · '+r.note:''}`,
+      created:r.created_at
+    }))
+  ].sort((a,b)=>
+    b.date.localeCompare(a.date) ||
+    String(b.created).localeCompare(String(a.created))
+  );
+
+  $('myHistory').innerHTML = myItems.length
+    ? myItems.map(t=>`
+      <div class="tx">
+        <div>
+          <b>${esc(t.type)}</b>
+          <div class="tx-meta">${esc(t.date)}${t.note?' · '+esc(t.note):''}</div>
+        </div>
+        <div class="tx-amount ${t.type==='Deposit'?'green':'red'}">
+          ${t.type==='Deposit'?'+':'−'}${money(t.amount)}
+        </div>
+      </div>
+    `).join('')
+    : '<div class="empty">No transactions yet.</div>';
+
+  const q = await sb
+    .from('withdrawal_requests')
+    .select('*')
+    .eq('friend_id',data.id)
+    .order('created_at',{ascending:false});
+
+  if(q.error) throw q.error;
+
+  $('myRequests').innerHTML = q.data.length
+    ? q.data.map(r=>`
+      <div class="tx">
+        <div>
+          <b>${money(r.requested_amount)}</b>
+          <div class="tx-meta">
+            ${esc(r.created_at.slice(0,10))}${r.message?' · '+esc(r.message):''}
+          </div>
+        </div>
+        <span class="pill">${esc(r.status)}</span>
+      </div>
+    `).join('')
+    : '<div class="empty">No requests submitted.</div>';
+}
+
+async function openFriend(id) {
+  activeFriend = friendCache.find(f=>f.id===id);
+  if(!activeFriend) return;
+
+  $('adminView').classList.add('hidden');
+  $('detail').classList.remove('hidden');
+
+  $('friendNameTitle').textContent = activeFriend.name;
+  $('rate').textContent =
+    Number(activeFriend.default_annual_rate_percent)+'%';
+
+  await renderDetail();
+}
+
+async function renderDetail() {
+  if(!activeFriend) return;
+
+  const ledger = await getFriendData(activeFriend.id);
+  const c = calculate(ledger);
+
+  currentData = ledger;
+
+  $('owed').textContent = money(c.owed);
+  $('principal').textContent = money(c.principal);
+  $('interest').textContent = money(c.interest);
+
+  $('count').textContent =
+    `${ledger.deposits.length} deposits · ${ledger.repayments.length} repayments`;
+
+  const items = [
+    ...ledger.deposits.map(d=>({
+      date:d.deposit_date,
+      type:'Deposit',
+      amount:Number(d.amount),
+      note:d.note||'',
+      created:d.created_at
+    })),
+    ...ledger.repayments.map(r=>({
+      date:r.payment_date,
+      type:'Repayment',
+      amount:Number(r.principal_paid)+Number(r.interest_paid),
+      note:`Principal ${money(r.principal_paid)} · Interest ${money(r.interest_paid)}${r.note?' · '+r.note:''}`,
+      created:r.created_at
+    }))
+  ].sort((a,b)=>
+    b.date.localeCompare(a.date) ||
+    String(b.created).localeCompare(String(a.created))
+  );
+
+  $('history').innerHTML = items.length
+    ? items.map(t=>`
+      <div class="tx">
+        <div>
+          <b>${esc(t.type)}</b>
+          <div class="tx-meta">${esc(t.date)}${t.note?' · '+esc(t.note):''}</div>
+        </div>
+        <div class="tx-amount ${t.type==='Deposit'?'green':'red'}">
+          ${t.type==='Deposit'?'+':'−'}${money(t.amount)}
+        </div>
+      </div>
+    `).join('')
+    : '<div class="empty">No transactions yet.</div>';
+}
+
+// ADD / LINK FRIEND
+$('addFriend').onclick = async()=>{
+  try {
+    const {data,error} = await sb
+      .from('profiles')
+      .select('id,email')
+      .eq('role','friend')
+      .order('email');
+
+    if(error) throw error;
+
+    const linked = new Set(friendCache.map(f=>f.auth_user_id));
+    const options = data.filter(p=>!linked.has(p.id));
+
+    $('profileSelect').innerHTML =
+      '<option value="">Select an unlinked friend account</option>' +
+      options.map(p=>`
+        <option value="${p.id}">${esc(p.email)}</option>
+      `).join('');
+
+    if(!options.length) {
+      showNotice(
+        'No unlinked friend profiles found. Create the Auth user first in Supabase Authentication → Users.',
+        'error'
+      );
+    }
+
+    $('friendName').value = '';
+    $('friendRate').value = '5';
+    $('modal').classList.remove('hidden');
+
+  } catch(e) {
+    fail(e);
+  }
+};
+
+$('close').onclick = ()=>$('modal').classList.add('hidden');
+
+$('friendForm').onsubmit = async e=>{
+  e.preventDefault();
+
+  const authId = $('profileSelect').value;
+  const name = $('friendName').value.trim();
+  const rate = Number($('friendRate').value);
+
+  if(!authId || !name || !Number.isFinite(rate) || rate<0 || rate>100) return;
+
+  const {data:pr,error:pe} = await sb
+    .from('profiles')
+    .select('email')
+    .eq('id',authId)
+    .single();
+
+  if(pe) return fail(pe);
+
+  const {error} = await sb.from('friends').insert({
+    owner_id:user.id,
+    auth_user_id:authId,
+    name,
+    email:pr.email,
+    default_annual_rate_percent:rate
+  });
+
+  if(error) return fail(error);
+
+  $('modal').classList.add('hidden');
+  showNotice('Friend linked successfully.');
+
+  await loadAdmin();
+};
+
+// EDIT FRIEND
+$('editFriend').onclick = async()=>{
+  const name = prompt('Friend name:',activeFriend.name);
+  if(name===null) return;
+
+  const rate = prompt(
+    'Default annual interest rate (%):',
+    activeFriend.default_annual_rate_percent
+  );
+
+  if(rate===null) return;
+
+  const n = Number(rate);
+
+  if(!name.trim() || !Number.isFinite(n) || n<0 || n>100) {
+    return showNotice('Enter a valid name and rate.','error');
+  }
+
+  const {error} = await sb
+    .from('friends')
+    .update({
+      name:name.trim(),
+      default_annual_rate_percent:n
+    })
+    .eq('id',activeFriend.id);
+
+  if(error) return fail(error);
+
+  activeFriend.name = name.trim();
+  activeFriend.default_annual_rate_percent = n;
+
+  $('friendNameTitle').textContent = activeFriend.name;
+  $('rate').textContent = n+'%';
+
+  await renderDetail();
+};
+
+// RECORD DEPOSIT
+$('depositForm').onsubmit = async e=>{
+  e.preventDefault();
+
+  const amount = Number($('depositAmount').value);
+  const date = $('depositDate').value;
+  const note = $('depositNote').value.trim();
+
+  if(!Number.isFinite(amount) || amount<=0 || !date) {
+    return showNotice('Enter a valid deposit.','error');
+  }
+
+  const {error} = await sb.from('deposits').insert({
+    friend_id:activeFriend.id,
+    amount,
+    annual_rate_percent:Number(activeFriend.default_annual_rate_percent),
+    deposit_date:date,
+    note
+  });
+
+  if(error) return fail(error);
+
+  $('depositAmount').value = '';
+  $('depositNote').value = '';
+
+  showNotice('Deposit recorded. Its interest rate is now locked.');
+
+  await renderDetail();
+};
+
+// RECORD REPAYMENT
+$('repaymentForm').onsubmit = async e=>{
+  e.preventDefault();
+
+  const principal = Number($('principalPaid').value||0);
+  const interest = Number($('interestPaid').value||0);
+  const date = $('paymentDate').value;
+  const note = $('paymentNote').value.trim();
+
+  if(
+    !Number.isFinite(principal) ||
+    !Number.isFinite(interest) ||
+    principal<0 ||
+    interest<0 ||
+    principal+interest<=0 ||
+    !date
+  ) {
+    return showNotice('Enter a valid repayment amount and date.','error');
+  }
+
+  const {error} = await sb.rpc('admin_record_repayment',{
+    p_friend_id:activeFriend.id,
+    p_principal_paid:principal,
+    p_interest_paid:interest,
+    p_payment_date:date,
+    p_note:note||null
+  });
+
+  if(error) return fail(error);
+
+  $('principalPaid').value = '0';
+  $('interestPaid').value = '0';
+  $('paymentNote').value = '';
+
+  showNotice('Repayment saved and principal allocated FIFO.');
+
+  await renderDetail();
+};
+
+// BACK TO FRIEND LIST
+$('back').onclick = async()=>{
+  $('detail').classList.add('hidden');
+  $('adminView').classList.remove('hidden');
+  await loadAdmin();
+};
+
+// FRIEND WITHDRAWAL REQUEST
+$('requestForm').onsubmit = async e=>{
+  e.preventDefault();
+
+  const amount = Number($('requestAmount').value);
+  const message = $('requestMessage').value.trim();
+
+  if(!Number.isFinite(amount) || amount<=0) {
+    return showNotice('Enter a valid amount.','error');
+  }
+
+  const {error} = await sb.from('withdrawal_requests').insert({
+    friend_id:activeFriend.id,
+    requested_amount:amount,
+    message:message||null
+  });
+
+  if(error) return fail(error);
+
+  $('requestAmount').value = '';
+  $('requestMessage').value = '';
+
+  showNotice('Withdrawal request submitted. It does not change your ledger balance.');
+
+  await loadFriendHome();
+};
+
+// CSV EXPORT
+$('csv').onclick = ()=>{
+  if(!currentData || !activeFriend) return;
+
+  const rows = [
+    ['Friend',activeFriend.name],
+    ['Email',activeFriend.email],
+    ['Default rate (%)',activeFriend.default_annual_rate_percent],
+    [],
+    ['Date','Type','Amount INR','Details'],
+
+    ...currentData.deposits.map(d=>[
+      d.deposit_date,
+      'Deposit',
+      d.amount,
+      d.note||''
+    ]),
+
+    ...currentData.repayments.map(r=>[
+      r.payment_date,
+      'Repayment',
+      Number(r.principal_paid)+Number(r.interest_paid),
+      `Principal ${r.principal_paid}; Interest ${r.interest_paid}; ${r.note||''}`
+    ])
+  ];
+
+  const csv = rows.map(r=>
+    r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')
+  ).join('\n');
+
+  const a = document.createElement('a');
+  const u = URL.createObjectURL(
+    new Blob([csv],{type:'text/csv'})
+  );
+
+  a.href = u;
+  a.download =
+    activeFriend.name.replace(/[^a-z0-9]/gi,'_')+'-ledger.csv';
+
+  a.click();
+  URL.revokeObjectURL(u);
+};
+
+// AUTH SESSION
+sb.auth.onAuthStateChange((_event,_session)=>{
+  if(!_session) {
+    user = null;
+    profile = null;
+    role = null;
+    activeFriend = null;
+    showLogin();
+  }
+});
+
+// INITIAL LOAD
+(async()=>{
+  try {
+    await boot();
+  } catch(e) {
+    fail(e);
+    showLogin();
+  }
+})();
+
+// PWA INSTALL
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  installPrompt = e;
+  $('install').hidden = false;
+});
+
+$('install').onclick = async()=>{
+  if(installPrompt) {
+    installPrompt.prompt();
+    installPrompt = null;
+    $('install').hidden = true;
+  }
+};
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker
+    .register('./sw.js')
+    .catch(console.warn);
+}
+
+})();
+</script>
+</body>
+</html>

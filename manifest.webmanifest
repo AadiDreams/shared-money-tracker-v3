@@ -1,0 +1,10 @@
+{
+  "name": "Shared Money Tracker",
+  "short_name": "Money Tracker",
+  "description": "Private shared-money ledger with separate friend accounts.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "icons": []
+}
